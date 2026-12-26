@@ -2,7 +2,8 @@
 
 Run C-syntax formulas and code snippets from Python. The engine is written in C:
 it parses and executes your source itself, so **no external compiler is needed at
-run time**. Integers are signed **4096-bit**.
+run time**. Integers are signed **64 to 8192 bits**: by default they start at 64 bits and grow on overflow.
+Pass `bits=64|128|256|512|1024|2048|4096|8192` to fix the width.
 
 ```bash
 pip install ex_c_use_me
@@ -30,9 +31,40 @@ execc("int a = 7; int b = a / 2;")                            # {'a': 7, 'b': 3}
 * `execc(source, variables=None, *, max_steps=10_000_000)` runs statements. It
   returns the `return` value, or a dict of the top-level variables.
 
+## Custom functions
+
+Parse once, call many times. Arguments are positional, in `params` order.
+
+```python
+from ex_c_use_me import custom
+f = custom("a*x*x + b*x + c", ["x", "a", "b", "c"])
+f(10, 2, 3, 5)   # 235
+```
+
+Pass `array('d')` arguments to evaluate a whole array in C (much faster than a
+Python loop). Array mode computes in double (`1/2` is 0.5) and supports
+`+ - * /`, `sqrt sin cos exp log abs fabs`. Single calls are not faster than a
+plain Python function.
+
+Source containing `;` or `{` runs as statements, like `execc`.
+
+## Native operations
+
+Scalar: `add sub mul div power sqrt sin cos tan exp log`. For ints, the first five
+use Python's own integer arithmetic.
+
+Array (inputs are `array('d')` or another buffer of doubles): `vadd vsub vmul vdiv
+vhypot dot polyval`. The whole loop runs in C, which is where the speed gain is.
+
+```python
+from array import array
+from ex_c_use_me import polyval
+ys = polyval(array("d", [2, 3, 5]), array("d", range(1_000_000)))
+```
+
 ## Supported C subset
 
-* Types: `int long short signed bigint` (all 4096-bit), `float double` (both C
+* Types: `int long short signed bigint` (width set by `bits`), `float double` (both C
   double), `auto`, `const` (accepted, not enforced), casts.
 * Operators: arithmetic, comparison, logical, bit, shift, `?:`, assignment,
   compound assignment, `++ --`.

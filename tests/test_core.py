@@ -31,7 +31,7 @@ class CoreTests(unittest.TestCase):
         for src, x in (("x+1", LIMIT - 1), ("x-1", -LIMIT), ("-x", -LIMIT),
                        ("x/-1", -LIMIT), ("x*x", 1 << 2048), ("x", LIMIT)):
             with self.assertRaises(OverflowError, msg=src):
-                evalc(src, {"x": x})
+                evalc(src, {"x": x}, bits=4096)
 
     def test_functions(self):
         import math
